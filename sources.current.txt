@@ -1,0 +1,11 @@
+c:\Users\ADMIN\Documents\NetBeansProjects\Salones\src\salonesbi\Reserva.java
+c:\Users\ADMIN\Documents\NetBeansProjects\Salones\src\salonesbi\Salon.java
+c:\Users\ADMIN\Documents\NetBeansProjects\Salones\src\salonesbi\SalonesBI.java
+c:\Users\ADMIN\Documents\NetBeansProjects\Salones\src\salonesbi\Usuario.java
+c:\Users\ADMIN\Documents\NetBeansProjects\Salones\src\salonesbi\db\Database.java
+c:\Users\ADMIN\Documents\NetBeansProjects\Salones\src\salonesbi\db\DatabaseInspector.java
+c:\Users\ADMIN\Documents\NetBeansProjects\Salones\src\salonesbi\db\ReservaDAO.java
+c:\Users\ADMIN\Documents\NetBeansProjects\Salones\src\salonesbi\db\SalonDAO.java
+c:\Users\ADMIN\Documents\NetBeansProjects\Salones\src\salonesbi\db\UsuarioDAO.java
+c:\Users\ADMIN\Documents\NetBeansProjects\Salones\src\salonesbi\ui\ApiServer.java
+c:\Users\ADMIN\Documents\NetBeansProjects\Salones\src\salonesbi\ui\SalonesDesktopUI.java

@@ -1,0 +1,229 @@
+LOGICA.txt — Lógica y algoritmos del proyecto BibliotecaSmart
+Fecha: 2026-05-21
+Versión: 1.0
+
+Resumen
+-------
+Documento que describe, por módulo, la lógica y los algoritmos principales del proyecto "BibliotecaSmart" (cliente + admin). Incluye: responsabilidades por archivo, funciones clave, pseudocódigo para operaciones críticas, diagramas de secuencia en mermaid (texto), claves de persistencia (`localStorage`) y pasos de verificación manual.
+
+Archivos siguientes analizados
+-----------------------------
+- src/web/js/library-data.js  — helpers y semillas (catálogo colombiano)
+- src/web/js/admin.js         — lógica del panel administrativo (restaurar datos, seeds, gestión de préstamos)
+- src/web/js/main.js          — lógica del portal cliente (autenticación, solicitar/devolver libros, vistas)
+
+Persistencia / keys de localStorage
+-----------------------------------
+- client_users         — lista de usuarios/clients (array de objetos: { nombre, identificacion, password? })
+- lib_libros           — catálogo de libros (array de objetos: { titulo, autor, codigo, disponible })
+- lib_prestamos        — préstamos/solicitudes (array de objetos con campos id,tipo,usuario,libro,estado,fecha,...)
+- client_session       — sesión del cliente actual (obj: { identificacion })
+- lib_col_catalog_loaded — bandera '1' si el catálogo colombiano fue cargado
+- lib_seed_test_loaded  — bandera '1' si se cargaron usuarios/préstamos de prueba
+
+Ejemplo corto (ejemplo de `lib_libros`, 1 ítem):
+[{ "titulo": "Cien años de soledad", "autor": "Gabriel García Márquez", "codigo": "CO-001", "disponible": true }]
+
+Módulo: library-data.js
+-----------------------
+Responsabilidad
+- Centralizar lectura/escritura ligera desde `localStorage` y proveer funciones utilitarias para libros/usuarios/préstamos.
+- Proveer la semilla canonical del catálogo colombiano (20 títulos) con `ensureDefaultCatalogLoaded(force)`.
+
+Funciones clave
+- load(key, fallback = [])
+- getUsuarios(), getLibros(), getPrestamos()
+- getLoanState(prestamo), getLoanType(prestamo)
+- getCounts() — resúmenes métricos
+- findUsuario(identificacion), findLibro(codigo)
+- getResumen() — mapea préstamos a una tabla de resumen
+- ensureDefaultCatalogLoaded(force = false)
+
+Pseudocódigo — ensureDefaultCatalogLoaded(force)
+------------------------------------------------
+Entrada: force (boolean)
+Salida: true si escribió libros, false si no hizo nada
+Pasos:
+1. leer raw = localStorage.getItem('lib_libros') -> existing (array)
+2. leer colFlag = localStorage.getItem('lib_col_catalog_loaded')
+3. si NOT force AND existing.length > 0: return false (nada que hacer)
+4. si NOT force AND colFlag === '1' AND existing.length > 0: return false
+5. manejar inconsistencia: si colFlag==='1' y existing vacío -> remove flag
+6. si force OR existing vacío:
+   a. preparar array `books` con 20 objetos (CO-001..CO-020)
+   b. localStorage.setItem('lib_libros', JSON.stringify(books))
+   c. localStorage.setItem('lib_col_catalog_loaded','1')
+   d. return true
+7. catch errores -> return false
+
+Notas
+- `force=true` sobrescribe/garantiza la carga del catálogo.
+- Devuelve `true` cuando realiza la escritura (útil para feedback UI)
+
+Módulo: admin.js
+----------------
+Responsabilidad
+- Control del panel administrativo: renderizado por pestañas, métricas, seeds, restauración de datos y acciones sobre préstamos (aprobar/rechazar, aprobar devolución, etc.)
+- Proveer funciones que actualizan solo `tbody` para evitar pérdida de foco en formularios.
+
+Funciones clave
+- load(key), save(key, arr)
+- createRecordId()
+- resetData()
+- restoreDemoData()  // ahora usa `LibraryData.ensureDefaultCatalogLoaded(true)` y guarda demoUsers + demoBooks + demoPrestamos
+- loadColombianCatalog() — delega a LibraryData.ensureDefaultCatalogLoaded(true)
+- seedTestUsersAndLoans(force = false)
+- normalizeLoans(prestamos) — asegura ids, tipo, estado, fecha
+- handleLoanAction(action, loanId) — procesa approve/reject/approve-return/reject-return y actualiza libros
+- updateAdminLoansResults(), updateAdminBooksResults(), updatePanelGlobalResults()
+- renderApp(nextTab) — orquesta render, metrics, auto-seed y bindEvents()
+- bindEvents() — enlaza botones (#loadColCatalog, #seedUsersBtn, #demoData, etc.)
+
+Pseudocódigo — restoreDemoData()
+--------------------------------
+1. demoUsers = [4 usuarios hardcodeados]
+2. intentar: LibraryData.ensureDefaultCatalogLoaded(true)  // fuerza carga del catálogo colombiano
+3. demoBooks = si LibraryData.getLibros existe usarlo, sino leer storage 'lib_libros'
+4. si demoBooks vacío -> fallback a 1 libro de ejemplo
+5. demoPrestamos = [préstamo de ejemplo que usa demoUsers[0] y demoBooks[0]] (estado Activo, fecha antigua)
+6. save usuarios, libros, prestamos en storage
+7. set lib_col_catalog_loaded = '1'
+8. remove lib_seed_test_loaded
+9. re-render (renderApp('usuarios'), updateAdminBooksResults, updateAdminLoansResults)
+10. return true o false en catch
+
+Pseudocódigo — seedTestUsersAndLoans(force)
+-------------------------------------------
+1. si !force y lib_seed_test_loaded==='1' RETURN false
+2. leer users, books, prestamos actuales
+3. sampleUsers = 4 usuarios
+4. merge sampleUsers en finalUsers (evitar duplicados) — si force: asegurar que sampleUsers estén presentes
+5. por cada sampleUser crear préstamo aleatorio con book random:
+   a. elegir book aleatorio
+   b. pick daysAgo desde lista para variar fecha
+   c. estado = uno entre [Activo, Pendiente, DevolucionSolicitada, Devuelto]
+   d. si estado abierto marcar libro.disponible=false
+   e. push loan en prestamos
+6. guardar libros y prestamos
+7. set lib_seed_test_loaded = '1'
+8. return true
+
+Pseudocódigo — handleLoanAction(action, loanId)
+-----------------------------------------------
+1. loans = normalizeLoans(load('lib_prestamos'))
+2. target = find loan por id
+3. dependiendo action:
+   - 'approve': set estado=Activo; fechaAprobacion=now; marcar libro.disponible=false
+   - 'reject': set estado=Rechazado; fechaRechazo=now
+   - 'approve-return': set estado=Devuelto; fechaDevolucion=now; marcar libro.disponible=true
+   - 'reject-return': set estado=Activo
+4. save loans
+5. updateMetrics(); updateAdminLoansResults(); updatePanelGlobalResults()
+
+Módulo: main.js (cliente)
+-------------------------
+Responsabilidad
+- Render del portal cliente (registro, login, dashboard, catálogo completo, registros de usuario)
+- Manejo de sesiones cliente y acciones de préstamo/ devolución del cliente
+- Aplicar seeds locales si no hay libros (`seedBooksIfNeeded`) y forzar carga del catálogo compartido via LibraryData al inicio (actualmente usa force=true)
+
+Funciones clave
+- seedBooksIfNeeded()
+- getData(), getCurrentUser()
+- registerClient(form), loginClient(form), logoutClient()
+- requestLoan(codigo) — crea solicitud (estado Pendiente)
+- requestReturn(loanId) — marca préstamo con estado SolicitudDevolucion
+- normalizeLoans(loans) — asegura ids y campos
+- getBookDisplayInfo(book, loans) — determina etiqueta/clase de estado visual
+- renderApp(), renderDashboard(), clientBooksSection(), clientUserRecordsSection(), updateClientBooksResults()
+
+Pseudocódigo — requestLoan(codigo)
+---------------------------------
+1. obtener users, books, loans via getData()
+2. currentUser = state.currentUser || getCurrentUser()
+3. si !currentUser -> setMessage('Primero inicia sesión') and renderApp -> return
+4. si hasOpenLoanForBook(codigo, loans) -> setMessage('Ya existe solicitud') and renderApp -> return
+5. book = find book by codigo; si !book o !book.disponible -> message 'No disponible' and return
+6. crear loan = { id:createRecordId(), tipo:'Préstamo', usuario: normalizedUser, libro:{...book}, estado: PENDIENTE, fecha: now }
+7. push loan en loans; save storage; setMessage('Solicitud enviada'); renderApp()
+
+Pseudocódigo — requestReturn(loanId)
+-----------------------------------
+1. loans = normalizeLoans(load('lib_prestamos'))
+2. currentUser = state.currentUser || getCurrentUser()
+3. targetLoan = find loan by id where loan.usuario.identificacion === currentUser.identificacion
+4. si no targetLoan -> return
+5. si getLoanState(targetLoan) !== ACTIVE -> setMessage('Solo devolución de activo') ; renderApp() ; return
+6. targetLoan.estado = RETURN_REQUEST; targetLoan.fechaSolicitudDevolucion = now; save storage; setMessage('Solicitud de devolución enviada'); renderApp()
+
+Flujos principales (alto nivel)
+------------------------------
+1) Flujo: Solicitud de préstamo (cliente -> admin)
+   - Cliente (requestLoan): crea préstamo con estado Pendiente
+   - Admin (panel Prestamos): ve solicitud en lista Pendientes
+   - Admin aprueba (handleLoanAction 'approve') -> estado = Activo; marca libro.disponible=false
+   - Cliente ve préstamo activo en "Mis solicitudes"
+
+Mermaid (secuencia) — solicitud y aprobación (texto):
+```mermaid
+sequenceDiagram
+  participant Cliente
+  participant UI_Cliente
+  participant Storage
+  participant Admin
+  Cliente->>UI_Cliente: Click 'Solicitar' (código libro)
+  UI_Cliente->>Storage: Añadir préstamo {estado:Pendiente}
+  Storage-->>Admin: storage change event
+  Admin->>Admin: Revisar solicitudes pendientes
+  Admin->>Storage: Aprobar préstamo (estado->Activo)
+  Storage-->>UI_Cliente: storage change event
+  UI_Cliente->>Cliente: Mostrar préstamo activo
+```
+
+2) Flujo: Restaurar demo / cargar catálogo
+   - Admin pulsa 'Demo datos' -> restoreDemoData() que delega a LibraryData.ensureDefaultCatalogLoaded(true)
+   - Storage queda con 20 libros colombianos y demo users + demo prestamos
+   - UI admin re-renderiza y muestra catálogo renovado
+
+Consideraciones de diseño / decisiones observadas
+-------------------------------------------------
+- Se prefieren actualizaciones parciales de `tbody` (update*Results) en vez de re-render total para preservar foco en formularios.
+- Banderas en localStorage (`lib_col_catalog_loaded`, `lib_seed_test_loaded`) controlan si el sistema ya sembró los datos de demostración.
+- `LibraryData` centraliza seeds y permite forzar sobrescritura.
+- admin.js y main.js tienen rutinas de normalización de préstamos para añadir ids, estados y fechas cuando faltan.
+
+Pruebas manuales / comandos útiles (en consola del navegador)
+------------------------------------------------------------
+- Forzar carga catálogo colombiano:
+  LibraryData.ensureDefaultCatalogLoaded(true)
+- Forzar seed usuarios/préstamos de prueba (desde admin page):
+  seedTestUsersAndLoans(true)
+- Restaurar demo datos (desde admin page - botón 'Demo datos'):
+  restoreDemoData()
+- Inspeccionar libros actualmente en storage:
+  JSON.parse(localStorage.getItem('lib_libros'))
+- Inspeccionar préstamos:
+  JSON.parse(localStorage.getItem('lib_prestamos'))
+
+Verificación rápida de integridad
+---------------------------------
+1. Abrir `src/admin.html` en navegador, autenticar (si aplica), pulsar 'Demo datos'.
+2. Abrir DevTools -> Console: `JSON.parse(localStorage.getItem('lib_libros')).length` debe ser 20.
+3. En panel admin -> Libros se deben ver 20 registros.
+4. En portal cliente (`src/main.html`) recargar la página; verificar que aparecen libros y que botones "Solicitar" están habilitados para disponibles.
+5. Crear solicitud desde cliente, verificar que aparece en admin como Pendiente y que aprobarla causa que el libro quede no disponible.
+
+Secciones para el archivo final
+-------------------------------
+- Índice
+- Resumen
+- Persistencia (keys y ejemplos)
+- Módulo: library-data.js (propósito, funciones, pseudocódigo)
+- Módulo: admin.js (propósito, funciones, pseudocódigo)
+- Módulo: main.js (propósito, funciones, pseudocódigo)
+- Diagramas (mermaid) y flujos
+- Comandos y pruebas manuales
+- Consideraciones y advertencias (respaldar localStorage antes de restaurar)
+- Próximos pasos sugeridos (convertir a LOGICA.md, añadir tests automatizados, añadir toasts UX)
+
+Fin del documento.

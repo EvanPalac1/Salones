@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SalonesBI — Panel Admin</title>
+  <link rel="stylesheet" href="web/css/style.css">
+</head>
+<body class="app-body admin-body">
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 4h9a4 4 0 0 1 4 4v12H9a4 4 0 0 0-4 4V4Z"/>
+            <path d="M14 4h5a1 1 0 0 1 1 1v15"/>
+          </svg>
+          <div>
+            <p class="card-kicker">Administración</p>
+            <h1>SalonesBI</h1>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <a class="ghost-button ghost-link" href="main.html">Ir al Cliente</a>
+        <button class="ghost-button" id="adminLogoutButton" type="button" hidden>Cerrar sesión</button>
+        <button class="ghost-button" id="resetData" type="button" hidden>Restablecer datos</button>
+        <button class="ghost-button" id="demoData" type="button" hidden>Demo datos</button>
+      </div>
+    </header>
+
+    <nav class="tabbar" aria-label="Secciones principales">
+      <button class="tab-button is-active" type="button" data-tab="usuarios">
+        <span class="tab-icon" aria-hidden="true">👤</span>
+        <span>Usuarios</span>
+      </button>
+      <button class="tab-button" type="button" data-tab="libros">
+        <span class="tab-icon" aria-hidden="true">📚</span>
+        <span>Salones</span>
+      </button>
+      <button class="tab-button" type="button" data-tab="prestamos">
+        <span class="tab-icon" aria-hidden="true">📄</span>
+        <span>Reservas</span>
+      </button>
+    </nav>
+
+    <section class="metrics-grid" aria-label="Resumen general">
+      <article class="metric-card">
+        <span class="metric-label">Usuarios</span>
+        <strong id="metricUsuarios">0</strong>
+        <p>Total registrados</p>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Salones</span>
+        <strong id="metricLibros">0</strong>
+        <p>Inventario general</p>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">Disponibles</span>
+        <strong id="metricDisponibles">0</strong>
+        <p>Listos para reservar</p>
+      </article>
+      <article class="metric-card accent">
+        <span class="metric-label">Activos</span>
+        <strong id="metricActivos">0</strong>
+        <p>Reservas confirmadas</p>
+      </article>
+    </section>
+
+    <main class="workspace">
+      <section id="panel" class="section-grid"></section>
+    </main>
+  </div>
+
+  <script src="web/js/admin-auth.js"></script>
+  <script src="web/js/library-data.js"></script>
+  <script src="web/js/admin.js"></script>
+</body>
+</html>

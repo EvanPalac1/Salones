@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SalonesBI — Portal del Cliente</title>
+  <link rel="stylesheet" href="web/css/style.css">
+</head>
+<body class="app-body client-body">
+  <div class="app-shell client-shell">
+    <header class="topbar topbar-client">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 4h9a4 4 0 0 1 4 4v12H9a4 4 0 0 0-4 4V4Z"/>
+            <path d="M14 4h5a1 1 0 0 1 1 1v15"/>
+          </svg>
+          <div>
+            <p class="card-kicker">Cliente</p>
+            <h1>SalonesBI</h1>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <a class="ghost-button ghost-link" href="admin.html" id="adminAccessLink">Ir al panel admin</a>
+      </div>
+    </header>
+
+    <section class="client-hero">
+      <div class="hero-copy card-surface">
+        <p class="card-kicker">Ingreso principal</p>
+        <h2>SalonesBI — entra, regístrate y gestiona reservas de salones desde una sola pantalla.</h2>
+      </div>
+
+      <div class="client-stats">
+        <article class="metric-card">
+          <span class="metric-label">Clientes</span>
+          <strong id="metricClientes">0</strong>
+          <p>Usuarios con sesión</p>
+        </article>
+        <article class="metric-card">
+          <span class="metric-label">Salones</span>
+          <strong id="metricLibros">0</strong>
+          <p>Disponibles para reservar</p>
+        </article>
+        <article class="metric-card accent">
+          <span class="metric-label">Reservas</span>
+          <strong id="metricPrestamos">0</strong>
+          <p>Confirmadas hoy</p>
+        </article>
+      </div>
+    </section>
+
+    <main class="workspace client-workspace">
+      <section id="clientApp" class="section-grid"></section>
+    </main>
+  </div>
+
+  <script src="web/js/admin-auth.js"></script>
+  <script src="web/js/library-data.js"></script>
+  <script src="web/js/main.js"></script>
+</body>
+</html>
